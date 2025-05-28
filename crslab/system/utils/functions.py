@@ -64,3 +64,19 @@ def ind2txt_with_slots(inds,slots,ind2tok, end_token_idx=None, unk_token='unk',s
 
 def ind2slot(inds,ind2slot):
     return [ ind2slot[ind] for ind in inds]
+
+def txt2ind(text: str, tok2ind: dict, unk_token: str = '<unk>') -> list[int]:
+    """
+    스페이스로 구분된 토큰 스트링(text)을
+    토큰 ID 리스트로 변환합니다. 
+    unk_token이 사전에 없으면 첫 번째 value를 fallback으로 사용합니다.
+    """
+    # 1) 사용자가 지정한 unk_token이 사전에 있으면 그 값을, 
+    #    없으면 tok2ind의 첫 번째 value를 기본 unknown index로 삼습니다.
+    if unk_token in tok2ind:
+        unk_idx = tok2ind[unk_token]
+    else:
+        unk_idx = next(iter(tok2ind.values()))
+
+    # 2) 각 토큰 lookup. 못 찾으면 unk_idx
+    return [tok2ind.get(tok, unk_idx) for tok in text.split()]

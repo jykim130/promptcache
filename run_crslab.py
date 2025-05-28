@@ -11,7 +11,7 @@ import argparse
 import warnings
 
 from crslab.config import Config
-
+from crslab.system.utils.cache_utils import build_exact_cache, build_semantic_cache
 warnings.filterwarnings('ignore')
 
 if __name__ == '__main__':
@@ -35,10 +35,20 @@ if __name__ == '__main__':
                         help='interact with your system instead of training')
     parser.add_argument('-tb', '--tensorboard', action='store_true',
                         help='enable tensorboard to monitor train performance')
+    parser.add_argument('--cache', choices=['none', 'exact', 'semantic'], default='none')
+    parser.add_argument('--redis', action='store_true')
     args, _ = parser.parse_known_args()
     config = Config(args.config, args.gpu, args.debug)
+
+    if args.cache == 'none':
+        my_cache = None
+    elif args.cache == 'exact':
+        my_cache = build_exact_cache()
+    elif args.cache == 'semantic':
+        my_cache = build_semantic_cache()
+
 
     from crslab.quick_start import run_crslab
 
     run_crslab(config, args.save_data, args.restore_data, args.save_system, args.restore_system, args.interact,
-               args.debug, args.tensorboard)
+               args.debug, args.tensorboard, cache=my_cache)

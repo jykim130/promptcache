@@ -23,13 +23,13 @@ reduction: false
 n_positions: 1024
 # optim
 pretrain:
-  epoch: 50
+  epoch: 1
   batch_size: 128
   optimizer:
     name: Adam
     lr: !!float 1e-3
 rec:
-  epoch: 20
+  epoch: 1
   batch_size: 128
   optimizer:
     name: Adam
@@ -38,7 +38,7 @@ rec:
   stop_mode: max
   impatience: 3
 conv:
-  epoch: 10
+  epoch: 1
   batch_size: 128
   optimizer:
     name: Adam

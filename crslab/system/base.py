@@ -14,6 +14,7 @@
 
 import os
 from abc import ABC, abstractmethod
+from typing import List
 import numpy as np
 import random
 import nltk
@@ -42,7 +43,7 @@ class BaseSystem(ABC):
     """Base class for all system"""
 
     def __init__(self, opt, train_dataloader, valid_dataloader, test_dataloader, vocab, side_data, restore_system=False,
-                 interact=False, debug=False, tensorboard=False):
+                 interact=False, debug=False, tensorboard=False, cache=None):
         """
 
         Args:
@@ -58,6 +59,10 @@ class BaseSystem(ABC):
             tensorboard (bool, optional) Indicating if we monitor the training performance in tensorboard. Defaults to False. 
 
         """
+        self.cache = cache
+        self.latencies: List[float] = [] #timer
+        self.cache_hits = 0
+        self.cache_lookups = 0
         self.opt = opt
         if opt["gpu"] == [-1]:
             self.device = torch.device('cpu')

@@ -1,0 +1,64 @@
+# dataset
+dataset: Inspired  
+# path: /home/jykim/kgsf/CRSLab/data/dataset/inspired
+tokenize: nltk
+embedding: null
+# dataloader
+# vocab:
+#   tok2ind:    /home/jykim/kgsf/CRSLab/data/dataset/redial/nltk/token2id.json
+#   ind2tok:    /home/jykim/kgsf/CRSLab/data/dataset/redial/nltk/index2token.json
+#   word2id:    /home/jykim/kgsf/CRSLab/data/dataset/redial/nltk/word2id.json
+#   entity2id:  /home/jykim/kgsf/CRSLab/data/dataset/redial/nltk/entity2id.json
+
+# side_data:
+#   movie_entity_ids: /home/jykim/kgsf/CRSLab/data/dataset/redial/nltk/movie_ids.json
+#   concept2id:       /home/jykim/kgsf/CRSLab/data/dataset/redial/nltk/concept2id.json
+#   dbpedia_subkg:    /home/jykim/kgsf/CRSLab/data/dataset/redial/nltk/dbpedia_subkg.json
+
+context_truncate: 256
+response_truncate: 30
+scale: 1
+
+# model
+model: KGSF
+token_emb_dim: 300
+kg_emb_dim: 128
+num_bases: 8
+n_heads: 2
+n_layers: 2
+ffn_size: 300
+dropout: 0.1
+attention_dropout: 0.0
+relu_dropout: 0.1
+learn_positional_embeddings: false
+embeddings_scale: true
+reduction: false
+n_positions: 1024
+# optim
+pretrain:
+  epoch: 0 #3
+  batch_size: 32
+  test_batch_size: 1
+  optimizer:
+    name: Adam
+    lr: !!float 1e-3
+rec:
+  epoch: 0 #9
+  batch_size: 32
+  test_batch_size: 1
+  optimizer:
+    name: Adam
+    lr: !!float 1e-3
+conv:
+  epoch: 0 #90
+  batch_size: 32
+  test_batch_size: 1
+  optimizer:
+    name: Adam
+    lr: !!float 1e-3
+  lr_scheduler:
+    name: ReduceLROnPlateau
+    patience: 3
+    factor: 0.5
+  gradient_clip: 0.1
+
