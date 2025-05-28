@@ -80,16 +80,14 @@ class KBRDSystem(BaseSystem):
 
     def _embed_prompt(self, prompt: str) -> np.ndarray:
         emb = np.array(self.cache.embedding_func(prompt), dtype=np.float32)
-        # (1, seq_len, hidden) → (1, hidden)
         if emb.ndim == 3:
             emb = emb.mean(axis=1)
-        # (1, hidden) 보장
         return emb if emb.ndim==2 else emb[np.newaxis,:]
 
     def _cache_lookup(self, prompt: str) -> str | None:
         dm = self.cache.data_manager
-        emb2d = self._embed_prompt(prompt)    # shape (1,hidden)
-        hits = dm.search(emb2d)               # [(dist, id),...]
+        emb2d = self._embed_prompt(prompt)    
+        hits = dm.search(emb2d)               
         if not hits or hits[0][0] > self.cache.distance_threshold:
             return None
         data = dm.s.get_data_by_id(hits[0][1])
@@ -97,14 +95,13 @@ class KBRDSystem(BaseSystem):
 
     def _cache_store(self, prompt: str, answer: str) -> None:
         dm = self.cache.data_manager
-        emb2d = self._embed_prompt(prompt)    # (1,hidden)
-        vec1d = emb2d[0]                      # → (hidden,)
+        emb2d = self._embed_prompt(prompt)    
+        vec1d = emb2d[0]                      
         dm.save(question=prompt,
                 answer=answer,
                 embedding_data=vec1d.astype(np.float32))
 
     def _make_prompt(self, batch):
-        # batch['context_tokens'] 가 (B, L) 라고 가정
         ids = batch['context_tokens'][0].tolist()
         if self.pad_id is not None:
             ids = [i for i in ids if i != self.pad_id]
@@ -121,8 +118,8 @@ class KBRDSystem(BaseSystem):
         if cur:
             sents.append(cur)
 
-        user_sents = sents[::2]         # 짝수 인덱스가 유저
-        last = user_sents[-1]           # 마지막 유저 발화
+        user_sents = sents[::2]         
+        last = user_sents[-1]        
 
         return " ".join(self.vc['ind2tok'][i] for i in last).strip()
 
@@ -154,12 +151,7 @@ class KBRDSystem(BaseSystem):
                 self.evaluator.optim_metrics.add('gen_loss', AverageMetric(gen_loss))
                 self.evaluator.gen_metrics.add("ppl", PPLMetric(gen_loss))
             else:
-                # torch.cuda.synchronize() if torch.cuda.is_available() else None
-                # # start = time.perf_counter()
-                # preds = self.model.forward(batch, mode, stage)
-                # torch.cuda.synchronize() if torch.cuda.is_available() else None
-                # # latency = time.perf_counter() - start
-                # # self.latencies.append(latency)
+
                 prompt = self._make_prompt(batch)
                 hit_txt = self._cache_lookup(prompt)
                 if hit_txt is not None:
@@ -206,11 +198,9 @@ class KBRDSystem(BaseSystem):
 
     def _batch_size(self,batch):
         if isinstance(batch, dict):
-            # dict면 아무 텐서나 하나 꺼내서 길이 측정
             first_tensor = next(v for v in batch.values() if isinstance(v, torch.Tensor))
             return first_tensor.size(0)
-        else:  # tuple/list
-            # 첫 번째 텐서가 보통 context_tokens
+        else: 
             for elem in batch:
                 if isinstance(elem, torch.Tensor):
                     return elem.size(0)

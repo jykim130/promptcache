@@ -86,7 +86,6 @@ class KGSFSystem(BaseSystem):
             return None
         dm = self.cache.data_manager
 
-        # 1) 임베딩 계산 및 (1, D) 형태 보장
         emb = self.cache.embedding_func(prompt)
         if emb.ndim == 1:
             emb = emb[None, :]
@@ -101,11 +100,8 @@ class KGSFSystem(BaseSystem):
         # print(f"[CACHE] prompt='{prompt[:30]}...', dist={dist:.4f}, threshold={self.cache.distance_threshold:.4f}")
         if dist > self.cache.distance_threshold:
             return None
-        # 3) 첫 번째 히트의 ID로 스칼라 데이터 가져오기
-        # _, best_id = hits[0]
-        # cache_data: CacheData = dm.s.get_data_by_id(best_id)
         cache_data = dm.s.get_data_by_id(best_id)
-        # 4) answers 리스트에서 첫 답변 반환
+
         if cache_data is None or not cache_data.answers:
             return None
         return cache_data.answers[0].answer
@@ -117,10 +113,8 @@ class KGSFSystem(BaseSystem):
         if not self.cache:
             return
         dm = self.cache.data_manager
-
-        # 1) 임베딩 계산
         emb = self.cache.embedding_func(prompt)
-        # 2) (1, D) → (D,) 로 변환
+
         if emb.ndim == 2 and emb.shape[0] == 1:
             emb_to_save = emb[0]
         else:
@@ -177,26 +171,18 @@ class KGSFSystem(BaseSystem):
                 prompt = self._make_prompt(batch)
                 self.cache_lookups += 1
 
-                # emb = self.cache.embedding_func(prompt).reshape(1,-1).astype("float32")
-                # Dsq, I = dm.v._index.search(emb, 1)
-                # sim = float(1.0 - Dsq[0, 0])             
-                # best_id = int(I[0,0])
-                # dist_sq = float(Dsq[0,0])
-                # dist = dist_sq**0.5
-                # print(f"[DIST#{self._dbg['lookups']}] best_id={best_id}, "
-                #             f"dist_sq={dist_sq:.4f}, dist={dist:.4f}")
-                
+            
                 hit_txt = self._cache_lookup(prompt)
                 if hit_txt is not None:
                     self._dbg["hits"] += 1
-                    # 캐시 HIT → 텍스트를 다시 토큰 ID로
+                    # 캐시 HIT 
                     self.cache_hits += 1
                     from crslab.system.utils.functions import txt2ind
-                    pred = txt2ind(hit_txt, self.vc['tok2ind'])  # (1,D) list[int]
+                    pred = txt2ind(hit_txt, self.vc['tok2ind'])  
                     pred = torch.tensor(pred).unsqueeze(0).to(self.device)
                 else:
                     pred = self.model.converse(batch, mode)
-                    # 캐시 MISS → 디코딩해서 저장
+                    # 캐시 MISS 
                     from crslab.system.utils.functions import ind2txt
                     true_ids = batch[-1][0].tolist()  # (1, T)
                     txt = ind2txt(true_ids, self.vc['ind2tok'], self.vc['end'])
@@ -206,12 +192,10 @@ class KGSFSystem(BaseSystem):
             raise
 
     def _make_prompt(self, batch):
-        # 1) batch[0][0]에 담긴 모든 context token ID 목록
         ctx_ids = batch[0][0].tolist()
         if self.pad_id is not None:
             ctx_ids = [i for i in ctx_ids if i != self.pad_id]
 
-        # 2) <eos> 토큰 기준 문장(발화) 단위로 분리
         eos_id = self.vc['tok2ind'].get('__eos__')
         sents, sent = [], []
         for tid in ctx_ids:
@@ -228,7 +212,6 @@ class KGSFSystem(BaseSystem):
 
         user_sents = user_sents[-1:]
 
-        # 5) 토큰 → 문자열
         toks = [ self.vc['ind2tok'][tid]
                  for sent in user_sents
                  for tid in sent ]
